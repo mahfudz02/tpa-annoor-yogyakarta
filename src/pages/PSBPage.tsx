@@ -1,0 +1,44 @@
+import { useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
+import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, CreditCard, FileCheck2, Info, ShieldCheck, UploadCloud } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import type { RegistrationDraft } from '../types';
+
+const initialDraft: RegistrationDraft = {
+  guardianName: '', guardianPhone: '', guardianAddress: '', studentName: '', birthDate: '', gender: '', currentEducation: '', selectedFee: 20000, paymentMethod: 'transfer', transferProofName: '',
+};
+
+export default function PSBPage() {
+  const [step, setStep] = useState(1);
+  const [draft, setDraft] = useState<RegistrationDraft>(initialDraft);
+  const [submitted, setSubmitted] = useState(false);
+  const suggestedClass = useMemo(() => draft.currentEducation === 'TK' ? "Ibtida'" : 'Perlu pemeriksaan Admin / asesmen', [draft.currentEducation]);
+  const update = <K extends keyof RegistrationDraft>(key: K, value: RegistrationDraft[K]) => setDraft((old) => ({ ...old, [key]: value }));
+
+  const next = () => setStep((v) => Math.min(3, v + 1));
+  const back = () => setStep((v) => Math.max(1, v - 1));
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitted(true);
+  };
+
+  if (submitted) {
+    return <div className="form-page"><div className="container narrow-container"><div className="success-card"><div className="success-icon"><CheckCircle2 size={34}/></div><span className="eyebrow">Simulasi pendaftaran</span><h1>Formulir berhasil diperiksa.</h1><p>Ini masih mode prototype. Data belum dikirim atau disimpan ke server. Pada sistem resmi, calon wali akan memperoleh nomor pendaftaran dan petunjuk pembayaran setelah formulir tersimpan.</p><div className="summary-box"><div><span>Nama calon santri</span><strong>{draft.studentName}</strong></div><div><span>Rekomendasi kelas</span><strong>{suggestedClass}</strong></div><div><span>SPP pilihan</span><strong>Rp{draft.selectedFee.toLocaleString('id-ID')} / bulan</strong></div><div><span>Metode pembayaran</span><strong>{draft.paymentMethod === 'cash' ? 'Tunai' : 'Transfer'}</strong></div></div><button className="button button--primary button--wide" onClick={() => { setSubmitted(false); setStep(1); setDraft(initialDraft); }}>Kembali ke formulir</button><Link className="text-link text-link--center" to="/">Kembali ke beranda</Link></div></div></div>;
+  }
+
+  return (
+    <div className="form-page">
+      <div className="container form-layout">
+        <div className="form-intro"><span className="eyebrow">Penerimaan santri baru</span><h1>Mulai perjalanan belajar bersama AN-NOOR.</h1><p>Isi data wali dan calon santri. Admin akan membantu memastikan kelengkapan pendaftaran dan penempatan kelas.</p><div className="fee-highlight"><span>Biaya pendaftaran satu kali</span><strong>Rp50.000</strong><small>Termasuk Iqro dan buku monitoring.</small></div><div className="form-info"><Info size={18}/><span>Pendaftaran dapat dilakukan mandiri secara online atau dibantu Sekretaris/Admin TPA.</span></div></div>
+        <form className="registration-card" onSubmit={handleSubmit}>
+          <div className="form-card-heading"><div><span className="eyebrow">Formulir PSB</span><h2>Data pendaftaran</h2></div><span className="step-count">Langkah {step} dari 3</span></div>
+          <div className="stepper"><div className={step >= 1 ? 'stepper__item active' : 'stepper__item'}><span>1</span><small>Wali</small></div><i className={step >= 2 ? 'active' : ''}/><div className={step >= 2 ? 'stepper__item active' : 'stepper__item'}><span>2</span><small>Santri</small></div><i className={step >= 3 ? 'active' : ''}/><div className={step >= 3 ? 'stepper__item active' : 'stepper__item'}><span>3</span><small>Pilihan</small></div></div>
+          {step === 1 && <div className="form-fields"><h3><ClipboardList size={18}/> Data wali santri</h3><label>Nama lengkap wali<input required value={draft.guardianName} onChange={(e) => update('guardianName', e.target.value)} placeholder="Nama orang tua / wali" /></label><label>Nomor WhatsApp aktif<input required inputMode="tel" value={draft.guardianPhone} onChange={(e) => update('guardianPhone', e.target.value)} placeholder="08xxxxxxxxxx" /></label><label>Alamat tempat tinggal<textarea required rows={3} value={draft.guardianAddress} onChange={(e) => update('guardianAddress', e.target.value)} placeholder="Alamat lengkap" /></label><button type="button" className="button button--primary button--wide" onClick={next} disabled={!draft.guardianName || !draft.guardianPhone || !draft.guardianAddress}>Lanjut ke data santri <ArrowRight size={16}/></button></div>}
+          {step === 2 && <div className="form-fields"><h3><FileCheck2 size={18}/> Data calon santri</h3><label>Nama lengkap calon santri<input required value={draft.studentName} onChange={(e) => update('studentName', e.target.value)} placeholder="Nama sesuai identitas" /></label><div className="form-row"><label>Tanggal lahir<input required type="date" value={draft.birthDate} onChange={(e) => update('birthDate', e.target.value)} /></label><label>Jenis kelamin<select required value={draft.gender} onChange={(e) => update('gender', e.target.value as RegistrationDraft['gender'])}><option value="">Pilih</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></label></div><label>Pendidikan saat ini<select required value={draft.currentEducation} onChange={(e) => update('currentEducation', e.target.value as RegistrationDraft['currentEducation'])}><option value="">Pilih pendidikan</option><option value="TK">TK / RA</option><option value="SD">SD / MI</option><option value="SMP">SMP / MTs</option><option value="SMA">SMA / MA</option><option value="Lainnya">Belum sekolah / lainnya</option></select></label><div className="recommendation-box"><span>Rekomendasi penempatan awal</span><strong>{suggestedClass}</strong><small>Penempatan akhir dapat ditinjau admin berdasarkan usia, tingkat kemampuan, kuota, dan asesmen.</small></div><div className="form-actions"><button type="button" className="button button--soft" onClick={back}><ArrowLeft size={16}/> Kembali</button><button type="button" className="button button--primary" onClick={next} disabled={!draft.studentName || !draft.birthDate || !draft.gender || !draft.currentEducation}>Lanjut <ArrowRight size={16}/></button></div></div>}
+          {step === 3 && <div className="form-fields"><h3><CreditCard size={18}/> Pilihan administrasi</h3><span className="field-label">Pilih SPP bulanan</span><div className="fee-options"><button type="button" className={draft.selectedFee === 20000 ? 'fee-option selected' : 'fee-option'} onClick={() => update('selectedFee', 20000)}><strong>Rp20.000</strong><span>per bulan</span></button><button type="button" className={draft.selectedFee === 30000 ? 'fee-option selected' : 'fee-option'} onClick={() => update('selectedFee', 30000)}><strong>Rp30.000</strong><span>per bulan</span></button></div><span className="field-label">Metode pembayaran</span><div className="payment-options"><label className={draft.paymentMethod === 'transfer' ? 'payment-choice selected' : 'payment-choice'}><input type="radio" name="payment" checked={draft.paymentMethod === 'transfer'} onChange={() => update('paymentMethod', 'transfer')}/> Transfer bank</label><label className={draft.paymentMethod === 'cash' ? 'payment-choice selected' : 'payment-choice'}><input type="radio" name="payment" checked={draft.paymentMethod === 'cash'} onChange={() => update('paymentMethod', 'cash')}/> Tunai ke bendahara</label></div>{draft.paymentMethod === 'transfer' && <label className="upload-field">Bukti transfer (dapat dilengkapi sesuai petunjuk admin)<span><UploadCloud size={19}/> Pilih berkas<input type="file" accept="image/*,.pdf" onChange={(e) => update('transferProofName', e.target.files?.[0]?.name || '')}/></span>{draft.transferProofName && <small>Berkas dipilih: {draft.transferProofName}</small>}</label>}<div className="fee-recap"><div><span>Biaya pendaftaran satu kali</span><strong>Rp50.000</strong></div><div><span>SPP bulanan pilihan</span><strong>Rp{draft.selectedFee.toLocaleString('id-ID')}</strong></div><small>Biaya pendaftaran mencakup Iqro dan buku monitoring. Apakah SPP bulan pertama dibayarkan bersamaan dengan biaya pendaftaran masih menunggu keputusan resmi TPA.</small></div><div className="form-actions"><button type="button" className="button button--soft" onClick={back}><ArrowLeft size={16}/> Kembali</button><button type="submit" className="button button--primary">Kirim formulir <ArrowRight size={16}/></button></div></div>}
+          <p className="privacy-note"><ShieldCheck size={14}/> Data pendaftaran hanya digunakan untuk proses penerimaan santri. Simulasi ini belum menyimpan data secara online.</p>
+        </form>
+      </div>
+    </div>
+  );
+}
